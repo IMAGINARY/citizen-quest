@@ -21,6 +21,7 @@ const monoCycleDialogue = require('./fixtures/dialogues/cycle/mono-cycle.dialogu
 const conditionDialogue = require('./fixtures/dialogues/conditions/condition.dialogue.json');
 const cycleConditionDialogue = require('./fixtures/dialogues/conditions/cycle-condition.dialogue.json');
 const setFlagsDialogue = require('./fixtures/dialogues/conditions/set-flags.dialogue.json');
+const setFlagsSingleDialogue = require('./fixtures/dialogues/conditions/set-flags-single.dialogue.json');
 const setFlagsIntDialogue = require('./fixtures/dialogues/conditions/set-flags-int.dialogue.json');
 const setFlagsTouchDialogue = require('./fixtures/dialogues/conditions/set-flags-touch.dialogue.json');
 const setFlagsIncDecDialogue = require('./fixtures/dialogues/conditions/set-flags-inc-dec.dialogue.json');
@@ -45,6 +46,7 @@ const thenTextResponseI18nDialogue = require('./fixtures/dialogues/i18n/thentext
 const invalidTypeDialogue = require('./fixtures/dialogues/invalid/invalid-type.dialogue.json');
 const invalidThenDialogue = require('./fixtures/dialogues/invalid/invalid-then.dialogue.json');
 const invalidCondDialogue = require('./fixtures/dialogues/invalid/invalid-cond.dialogue.json');
+const invalidAssignmentSingleDialogue = require('./fixtures/dialogues/invalid/invalid-assignment-single.dialogue.json');
 
 describe('DialogueIterator', () => {
   describe('core functionality', () => {
@@ -231,6 +233,15 @@ describe('DialogueIterator', () => {
       expect(context.flags.exists('aFlag')).to.be.true;
       expect(context.flags.exists('bFlag')).to.be.true;
       expect(context.flags.exists('cFlag')).to.be.false;
+    });
+
+    it('should accept a single assignment written as a string instead of an array', () => {
+      const dialogue = Dialogue.fromJson(setFlagsSingleDialogue);
+      const context = new TestDialogueIteratorContext();
+      const iterator = new DialogueIterator(dialogue, context);
+      expect(getDialogueTrace(iterator, [0])).to.deep.equal(['A', 'B?', '>> Ok']);
+      expect(context.flags.value('aFlag')).to.equal(1);
+      expect(context.flags.value('score')).to.equal(3);
     });
 
     it('should allow a dialogue to set flags to integer literals', () => {
@@ -465,6 +476,11 @@ describe('DialogueIterator', () => {
   describe('invalid dialogues', () => {
     it('should throw an exception if a node has an invalid type', () => {
       expect(() => Dialogue.fromJson(invalidTypeDialogue)).to.throw('validation failed');
+    });
+
+    it('should check the syntax of a single assignment written as a string', () => {
+      expect(() => Dialogue.fromJson(invalidAssignmentSingleDialogue))
+        .to.throw('validation failed');
     });
 
     it('should throw an exception if a node tries to transition to a non-existant node', () => {

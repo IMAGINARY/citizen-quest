@@ -140,6 +140,16 @@ describe('Storyline validation', () => {
       expect(() => validateStoryline(storyline)).to.throw('Quest mayorIdea sets no flags to complete itself');
     });
 
+    it('should accept quests activated and completed through a set written as a single string', () => {
+      const storyline = loadFixture('references/quest-single-set.yml');
+      expect(() => validateStoryline(storyline)).to.not.throw();
+    });
+
+    it('should validate that quests do not activate other quests through a single string set', () => {
+      const storyline = loadFixture('references/bad-quest-activates-other-single-set.yml');
+      expect(() => validateStoryline(storyline)).to.throw('activates another quest (quest.mayorIdea.active)');
+    });
+
     it('should validate quests that are completed through a counter instead of dialogue', () => {
       const storyline = loadFixture('references/quest-complete-via-counter.yml');
       expect(() => validateStoryline(storyline)).to.not.throw();

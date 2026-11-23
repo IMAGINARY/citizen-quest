@@ -71,6 +71,17 @@ function validateStorylineQuestRequirements(storyline) {
   });
 }
 
+/**
+ * Returns the flag assignments of a `set` property as an array. `set` holds
+ * either a single assignment or an array of them.
+ *
+ * @param {string|Array<string>} [set]
+ * @returns {Array<string>}
+ */
+function getAssignments(set) {
+  return [set ?? []].flat();
+}
+
 function validateStorylineQuestActivatesItself(storyline) {
   // The dialogue in /quests/*/available/dialogues must set the quest to active
   // through the existance of one 'set' property that includes the quest ID.
@@ -86,9 +97,10 @@ function validateStorylineQuestActivatesItself(storyline) {
       let isQuestActivated = false;
       dialogue.nodes.forEach((node) => {
         if (node.set) {
-          isQuestActivated = isQuestActivated || node.set.includes(activation);
+          const assignments = getAssignments(node.set);
+          isQuestActivated = isQuestActivated || assignments.includes(activation);
           // Check that no other quest is activated
-          node.set.forEach((flag) => {
+          assignments.forEach((flag) => {
             if (flag.startsWith('quest.') && flag.endsWith('.active') && flag !== activation) {
               throw new Error(`Quest ${questId} activates another quest (${flag})`);
             }
@@ -97,8 +109,9 @@ function validateStorylineQuestActivatesItself(storyline) {
         if (node.responses) {
           node.responses.forEach((response) => {
             if (response.set) {
-              isQuestActivated = isQuestActivated || response.set.includes(activation);
-              response.set.forEach((flag) => {
+              const assignments = getAssignments(response.set);
+              isQuestActivated = isQuestActivated || assignments.includes(activation);
+              assignments.forEach((flag) => {
                 if (flag.startsWith('quest.') && flag.endsWith('.active') && flag !== activation) {
                   throw new Error(`Quest ${questId} activates another quest (${flag})`);
                 }
@@ -131,12 +144,14 @@ function validateStorylineQuestCompletes(storyline) {
             });
             dialogue.nodes.forEach((node) => {
               if (node.set) {
-                isQuestCompleted = isQuestCompleted || node.set.includes(completion);
+                isQuestCompleted = isQuestCompleted
+                  || getAssignments(node.set).includes(completion);
               }
               if (node.responses) {
                 node.responses.forEach((response) => {
                   if (response.set) {
-                    isQuestCompleted = isQuestCompleted || response.set.includes(completion);
+                    isQuestCompleted = isQuestCompleted
+                      || getAssignments(response.set).includes(completion);
                   }
                 });
               }
@@ -144,7 +159,8 @@ function validateStorylineQuestCompletes(storyline) {
           });
         }
         if (stage.counter && stage.counter.set) {
-          isQuestCompleted = isQuestCompleted || stage.counter.set.includes(completion);
+          isQuestCompleted = isQuestCompleted
+            || getAssignments(stage.counter.set).includes(completion);
         }
       });
     }

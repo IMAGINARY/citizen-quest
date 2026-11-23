@@ -178,9 +178,16 @@ class DialogueIterator {
     });
   }
 
+  /**
+   * Applies the flag assignment expressions of a `set` property (e.g. "myFlag",
+   * "score += 1"), which holds either a single expression or an array of them.
+   *
+   * @private
+   * @param {string|Array<string>} [assignments]
+   */
   setFlags(assignments) {
     if (!assignments) return;
-    assignments.forEach((assignment) => {
+    [assignments].flat().forEach((assignment) => {
       this.processAssignment(assignment);
     });
   }
