@@ -11,6 +11,10 @@ const sequenceWithSkipDialogue = require('./fixtures/dialogues/sequences/sequenc
 const jumpIntoSequenceDialogue = require('./fixtures/dialogues/sequences/jump-into-sequence.dialogue.json');
 const jumpToMidSequenceDialogue = require('./fixtures/dialogues/sequences/jump-to-mid-sequence.dialogue.json');
 const jumpAroundWithSequencesDialogue = require('./fixtures/dialogues/sequences/jump-around-with-sequences.dialogue.json');
+const selfDisablingItemDialogue = require('./fixtures/dialogues/sequences/self-disabling-item.dialogue.json');
+const selfDisablingResponseDialogue = require('./fixtures/dialogues/sequences/self-disabling-response.dialogue.json');
+const sequenceThenDialogue = require('./fixtures/dialogues/sequences/sequence-then.dialogue.json');
+const sequenceThenOverriddenDialogue = require('./fixtures/dialogues/sequences/sequence-then-overridden.dialogue.json');
 const randomDialogue = require('./fixtures/dialogues/random/random.dialogue.json');
 const cycleDialogue = require('./fixtures/dialogues/cycle/cycle.dialogue.json');
 const monoCycleDialogue = require('./fixtures/dialogues/cycle/mono-cycle.dialogue.json');
@@ -26,7 +30,12 @@ const countDialogue = require('./fixtures/dialogues/conditions/count.dialogue.js
 const firstDialogue = require('./fixtures/dialogues/first/first-dialogue.json');
 const firstWithCondsDialogue = require('./fixtures/dialogues/first/first-with-conds.json');
 const firstBetweenSequencesDialogue = require('./fixtures/dialogues/first/first-between-sequences.json');
+const emptyFirstInSequenceDialogue = require('./fixtures/dialogues/first/empty-first-in-sequence.json');
+const firstThenDialogue = require('./fixtures/dialogues/first/first-then.json');
+const emptyFirstThenDialogue = require('./fixtures/dialogues/first/empty-first-then.json');
 const responseDialogue = require('./fixtures/dialogues/responses/response.dialogue.json');
+const responsesInSequenceDialogue = require('./fixtures/dialogues/responses/responses-in-sequence.dialogue.json');
+const responseInNestedFirstDialogue = require('./fixtures/dialogues/responses/response-in-nested-first.dialogue.json');
 const conditionalResponseDialogue = require('./fixtures/dialogues/responses/conditional-response.dialogue.json');
 const responseSetsFlagsDialogue = require('./fixtures/dialogues/responses/response-sets-flags.dialogue.json');
 const responseJumpsDialogue = require('./fixtures/dialogues/responses/response-jumps.dialogue.json');
@@ -97,6 +106,32 @@ describe('DialogueIterator', () => {
       const dialogue = Dialogue.fromJson(jumpToMidSequenceDialogue);
       const iterator = new DialogueIterator(dialogue, new TestDialogueIteratorContext());
       expect(getDialogueTrace(iterator)).to.deep.equal(['Hello', 'World', '!']);
+    });
+
+    // The item is no longer enabled by the time it finishes, but the sequence
+    // still has to carry on from where that item sits, not from its start.
+    it('should continue after an item that disables itself', () => {
+      const dialogue = Dialogue.fromJson(selfDisablingItemDialogue);
+      const iterator = new DialogueIterator(dialogue, new TestDialogueIteratorContext());
+      expect(getDialogueTrace(iterator)).to.deep.equal(['One', 'Two', 'Three']);
+    });
+
+    it('should continue after an item that is disabled by its own response', () => {
+      const dialogue = Dialogue.fromJson(selfDisablingResponseDialogue);
+      const iterator = new DialogueIterator(dialogue, new TestDialogueIteratorContext());
+      expect(getDialogueTrace(iterator, [0])).to.deep.equal(['One', 'Two?', '>> Ok', 'Three']);
+    });
+
+    it('should follow the then of a sequence after its last item', () => {
+      const dialogue = Dialogue.fromJson(sequenceThenDialogue);
+      const iterator = new DialogueIterator(dialogue, new TestDialogueIteratorContext());
+      expect(getDialogueTrace(iterator)).to.deep.equal(['One', 'Two', 'End']);
+    });
+
+    it('should not follow the then of a sequence when an item jumps out of it', () => {
+      const dialogue = Dialogue.fromJson(sequenceThenOverriddenDialogue);
+      const iterator = new DialogueIterator(dialogue, new TestDialogueIteratorContext());
+      expect(getDialogueTrace(iterator)).to.deep.equal(['One', 'Other']);
     });
   });
 
@@ -281,6 +316,25 @@ describe('DialogueIterator', () => {
       const iterator = new DialogueIterator(dialogue, context);
       expect(getDialogueTrace(iterator)).to.deep.equal(['Hello', 'world', '!']);
     });
+
+    it('should skip a first type node with no enabled items', () => {
+      const dialogue = Dialogue.fromJson(emptyFirstInSequenceDialogue);
+      const iterator = new DialogueIterator(dialogue, new TestDialogueIteratorContext());
+      expect(getDialogueTrace(iterator)).to.deep.equal(['Hello', '!']);
+    });
+
+    // The then of the first node wins over the next sibling of its parent sequence.
+    it('should follow the then of a first type node after its item', () => {
+      const dialogue = Dialogue.fromJson(firstThenDialogue);
+      const iterator = new DialogueIterator(dialogue, new TestDialogueIteratorContext());
+      expect(getDialogueTrace(iterator)).to.deep.equal(['Picked', 'End']);
+    });
+
+    it('should follow the then of a first type node with no enabled items', () => {
+      const dialogue = Dialogue.fromJson(emptyFirstThenDialogue);
+      const iterator = new DialogueIterator(dialogue, new TestDialogueIteratorContext());
+      expect(getDialogueTrace(iterator)).to.deep.equal(['End']);
+    });
   });
 
   describe('responses', () => {
@@ -326,6 +380,29 @@ describe('DialogueIterator', () => {
       expect(getDialogueTrace(iterator, [1])).to.deep.equal(
         ['Hello?', '>> Hello world!', 'I see you\'re a programmer.']
       );
+    });
+
+    it('should end the dialogue after a top level response without a then', () => {
+      const dialogue = Dialogue.fromJson(responseJumpsDialogue);
+      const context = new TestDialogueIteratorContext();
+      const iterator = new DialogueIterator(dialogue, context);
+      expect(getDialogueTrace(iterator, [2])).to.deep.equal(['Hello?', '>> Hey!']);
+    });
+
+    it('should continue to the next item of a sequence after a response without a then', () => {
+      const dialogue = Dialogue.fromJson(responsesInSequenceDialogue);
+      const context = new TestDialogueIteratorContext();
+      const iterator = new DialogueIterator(dialogue, context);
+      expect(getDialogueTrace(iterator, [1, 0])).to.deep.equal([
+        'How old are you?', '>> Old', 'Favourite colour?', '>> Red', 'Thank you!',
+      ]);
+    });
+
+    it('should continue through nested parents after a response without a then', () => {
+      const dialogue = Dialogue.fromJson(responseInNestedFirstDialogue);
+      const context = new TestDialogueIteratorContext();
+      const iterator = new DialogueIterator(dialogue, context);
+      expect(getDialogueTrace(iterator, [1])).to.deep.equal(['Ready?', '>> No', 'Moving on']);
     });
 
     it('should support responses that generate text when selected', () => {

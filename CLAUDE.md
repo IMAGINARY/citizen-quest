@@ -61,7 +61,7 @@ The server (Express + WebSocket) manages game rounds, player synchronization, an
 
 **FlagStore** (`model/flag-store.js`): Central game state as key-value flags (boolean/integer 0-999). Emits `'flag'` events on changes. Flag naming conventions: `quest.*` (quest state), `pnt.*` (points), `inc.*` (inclusion scores). The `setter` parameter tracks origin (`'remote'`, `'init'`, `'counter'`).
 
-**Dialogue System** (`model/dialogues/`): Tree-based dialogues with node types: `sequence`, `cycle`, `random`, `first` (conditional), `statement` (text + responses), `effect`. `DialogueIterator` traverses the tree evaluating `cond` expressions against FlagStore. `DialogueSequencer` orchestrates playback with effects and timing. `DialogueEffectFactory` is a static registry for effect classes.
+**Dialogue System** (`model/dialogues/`): Tree-based dialogues with node types: `sequence`, `cycle`, `random`, `first` (conditional), `statement` (text + responses), `effect`. `DialogueIterator` traverses the tree evaluating `cond` expressions against FlagStore. `DialogueSequencer` orchestrates playback with effects and timing. `DialogueEffectFactory` is a static registry for effect classes. What follows a finished node (response `then` → node `then` → next enabled sibling in a parent `sequence` → same rule on the parent) is implemented once in `DialogueIterator.continueAfter` and documented in `doc/dialogues.md` ("Transitions"); `getContinuationTargets` in `dialogue-validation-cycles.js` is its static counterpart for cycle detection, so change both together.
 
 **LogicParser** (`model/dialogues/logic-parser.js`): Parses boolean expressions for conditions: `flag1 | (^flag2 & flag3)`. Operators: `|` (OR), `&` (AND), `^` (NOT).
 

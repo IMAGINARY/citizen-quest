@@ -7,6 +7,10 @@ const cycleSequenceDialogue = require('./fixtures/dialogues/invalid/invalid-cycl
 const cycleSelfDialogue = require('./fixtures/dialogues/invalid/invalid-cycle-self.dialogue.json');
 const cycleResponseSelfDialogue = require('./fixtures/dialogues/invalid/invalid-cycle-response-self.dialogue.json');
 const cycleRandomDialogue = require('./fixtures/dialogues/invalid/invalid-cycle-random.dialogue.json');
+const cycleNestedJumpDialogue = require('./fixtures/dialogues/invalid/invalid-cycle-nested-jump.dialogue.json');
+const cycleSkippedSiblingDialogue = require('./fixtures/dialogues/invalid/invalid-cycle-skipped-sibling.dialogue.json');
+const cycleCollectionThenDialogue = require('./fixtures/dialogues/invalid/invalid-cycle-collection-then.dialogue.json');
+const noCyclePastUnconditionalSiblingDialogue = require('./fixtures/dialogues/sequences/no-cycle-past-unconditional-sibling.dialogue.json');
 const duplicateIdDialogue = require('./fixtures/dialogues/invalid/invalid-duplicate-id.dialogue.json');
 const invalidReferenceDialogue = require('./fixtures/dialogues/invalid/invalid-reference.dialogue.json');
 
@@ -51,6 +55,28 @@ describe('Dialogue validation', () => {
 
     it('should not detect cycles from sibling nodes with a parent that is not a sequence', () => {
       const dialogue = Dialogue.fromJson(cycleRandomDialogue);
+      expect(() => validateDialogue(dialogue)).to.not.throw();
+    });
+
+    // The inner node has no sibling of its own: it gets back to the node that
+    // jumped to it by continuing through its parents.
+    it('should detect cycles that continue through the parents of a nested node', () => {
+      const dialogue = Dialogue.fromJson(cycleNestedJumpDialogue);
+      expect(() => validateDialogue(dialogue)).to.throw('Dialogue contains a cycle');
+    });
+
+    it('should detect cycles that depend on a conditional sibling being skipped', () => {
+      const dialogue = Dialogue.fromJson(cycleSkippedSiblingDialogue);
+      expect(() => validateDialogue(dialogue)).to.throw('Dialogue contains a cycle');
+    });
+
+    it('should detect cycles through the \'then\' property of a collection node', () => {
+      const dialogue = Dialogue.fromJson(cycleCollectionThenDialogue);
+      expect(() => validateDialogue(dialogue)).to.throw('Dialogue contains a cycle');
+    });
+
+    it('should not look for cycles past a sibling that can\'t be skipped', () => {
+      const dialogue = Dialogue.fromJson(noCyclePastUnconditionalSiblingDialogue);
       expect(() => validateDialogue(dialogue)).to.not.throw();
     });
   });
