@@ -604,9 +604,10 @@ module.exports = CharEditApp;
 /*!*****************************************************!*\
   !*** ./src/js/lib/helpers-client/fetch-textures.js ***!
   \*****************************************************/
-/***/ ((module) => {
+/***/ ((module, __unused_webpack_exports, __webpack_require__) => {
 
 /* globals PIXI */
+const retryAsync = __webpack_require__(/*! ../helpers/retry-async */ "./src/js/lib/helpers/retry-async.js");
 
 async function fetchTextures(basePath, manifest, bundle) {
   PIXI.Assets.resolver.setDefaultSearchParams({
@@ -616,7 +617,16 @@ async function fetchTextures(basePath, manifest, bundle) {
     basePath,
     manifest,
   });
-  return PIXI.Assets.loadBundle(bundle);
+  // Loading a bundle fires all requests in parallel, and a single transient network
+  // error (e.g. "TypeError: Failed to fetch") rejects the whole bundle. Retrying is
+  // cheap: the PIXI loader caches the assets that succeeded and only re-fetches the
+  // ones that failed.
+  return retryAsync(() => PIXI.Assets.loadBundle(bundle), {
+    onRetry: (err, retry) => {
+      // eslint-disable-next-line no-console
+      console.warn(`Error loading textures (retry ${retry}): ${err.message}`);
+    },
+  });
 }
 
 module.exports = fetchTextures;
@@ -645,6 +655,63 @@ function showFatalError(text, error) {
 }
 
 module.exports = showFatalError;
+
+
+/***/ }),
+
+/***/ "./src/js/lib/helpers/retry-async.js":
+/*!*******************************************!*\
+  !*** ./src/js/lib/helpers/retry-async.js ***!
+  \*******************************************/
+/***/ ((module) => {
+
+/**
+ * Calls an async function, retrying it with exponential backoff if it rejects.
+ *
+ * @param {Function} fn
+ *  Function that returns a promise. It's called once per attempt.
+ * @param {Object} [options]
+ * @param {number} [options.retries=3]
+ *  Number of retries after the first attempt.
+ * @param {number} [options.delay=500]
+ *  Delay (in ms) before the first retry.
+ * @param {number} [options.backoff=2]
+ *  Multiplier applied to the delay after each retry.
+ * @param {Function} [options.onRetry]
+ *  Called as onRetry(err, retryNumber) before waiting for each retry.
+ * @returns {Promise<*>}
+ *  Resolves with the result of the first successful attempt, or rejects with the
+ *  error of the last attempt.
+ */
+async function retryAsync(fn, options = {}) {
+  const {
+    retries = 3,
+    delay = 500,
+    backoff = 2,
+    onRetry = null,
+  } = options;
+
+  let attempt = 0;
+  for (;;) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      return await fn();
+    } catch (err) {
+      if (attempt >= retries) {
+        throw err;
+      }
+      attempt += 1;
+      if (onRetry) {
+        onRetry(err, attempt);
+      }
+      const wait = delay * (backoff ** (attempt - 1));
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((resolve) => { setTimeout(resolve, wait); });
+    }
+  }
+}
+
+module.exports = retryAsync;
 
 
 /***/ }),
@@ -1251,4 +1318,4 @@ const fetchTextures = __webpack_require__(/*! ./lib/helpers-client/fetch-texture
 
 /******/ })()
 ;
-//# sourceMappingURL=charEdit.f32cc17b04939d39b61d.js.map
+//# sourceMappingURL=charEdit.2adc41477fa633b6915e.js.map
