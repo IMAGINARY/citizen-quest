@@ -4,7 +4,6 @@ const KeyboardInputMgr = require('../input/keyboard-input-mgr');
 
 const viewPaneWidth = 400;
 const viewPaneHeight = 400;
-const viewPaneBgColor = 0xe3d0c2;
 
 class CharEditApp {
   constructor(config, textures) {
@@ -23,7 +22,7 @@ class CharEditApp {
     this.pixiApp = new PIXI.Application({
       width: viewPaneWidth,
       height: viewPaneHeight,
-      backgroundColor: viewPaneBgColor,
+      ...(this.config?.charEditor?.pixiSettings ?? {}),
     });
     this.$pixiWrapper.append(this.pixiApp.view);
 

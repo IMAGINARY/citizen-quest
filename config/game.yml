@@ -48,3 +48,17 @@ game:
 #      - id: empowerment
 #        pattern: 'pnt\.empowerment\..*'
 
+# Options passed to the PIXI.Application constructor of each client.
+playerClient:
+  pixiSettings:
+    backgroundColor: 0xffffff
+
+mapClient:
+  pixiSettings:
+    resolution: 2
+    backgroundColor: 0xffffff
+
+charEditor:
+  pixiSettings:
+    backgroundColor: 0xe3d0c2
+

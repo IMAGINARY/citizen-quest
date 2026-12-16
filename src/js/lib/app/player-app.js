@@ -99,7 +99,7 @@ class PlayerApp {
     this.pixiApp = new PIXI.Application({
       width,
       height,
-      backgroundColor: 0xffffff,
+      ...(this.config?.playerClient?.pixiSettings ?? {}),
     });
     this.playerOverlayMgr.$pixiWrapper.append(this.pixiApp.view);
 

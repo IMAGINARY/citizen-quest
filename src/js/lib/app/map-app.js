@@ -81,7 +81,7 @@ class MapApp {
     this.pixiApp = new PIXI.Application({
       width: MapApp.APP_WIDTH,
       height: MapApp.APP_HEIGHT,
-      backgroundColor: 0xffffff,
+      ...(this.config?.mapClient?.pixiSettings ?? {}),
     });
     this.$pixiWrapper.append(this.pixiApp.view);
 
