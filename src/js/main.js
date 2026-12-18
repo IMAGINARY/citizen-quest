@@ -8,7 +8,7 @@ const { initSentry } = require('./lib/helpers/sentry');
 require('./lib/live-test/live-test-manager');
 require('./lib/live-test/dialogue-live-tester');
 require('../sass/default.scss');
-const fetchTextures = require('./lib/helpers-client/fetch-textures');
+const { fetchThemedTextures } = require('./lib/helpers-client/fetch-textures');
 const storylineLoader = require('./lib/loader/storyline-loader');
 const { configureLogger } = require('./lib/helpers/configure-logger');
 
@@ -66,7 +66,12 @@ const { configureLogger } = require('./lib/helpers/configure-logger');
         throw new Error(`Error loading configuration: ${err.message}`);
       });
 
-    const textures = await fetchTextures('./static/textures', config.textures, 'town-view');
+    const textures = await fetchThemedTextures(
+      './static/textures',
+      config.textures,
+      'town-view',
+      config.game.theme ?? 'default'
+    );
 
     if (urlParams.get('t')) {
       config.game.duration = parseInt(urlParams.get('t'), 10);

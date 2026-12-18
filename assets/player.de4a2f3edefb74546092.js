@@ -41437,6 +41437,56 @@ module.exports = PlayerApp;
 
 /***/ }),
 
+/***/ "./src/js/lib/helpers-client/apply-texture-theme.js":
+/*!**********************************************************!*\
+  !*** ./src/js/lib/helpers-client/apply-texture-theme.js ***!
+  \**********************************************************/
+/***/ ((module, __unused_webpack_exports, __webpack_require__) => {
+
+/* eslint-disable no-console */
+const clone = __webpack_require__(/*! ../helpers/clone */ "./src/js/lib/helpers/clone.js");
+
+/**
+ * Builds a PIXI.Assets manifest from the textures configuration, with the assets
+ * overridden by the given theme (if any).
+ *
+ * Theme overrides are defined in `manifest.themes[theme].bundles`, with the same structure
+ * as `manifest.bundles`. Each override asset replaces the base asset with the same name in the
+ * bundle with the same name. Overrides for bundles or assets that don't exist in the base
+ * manifest are ignored (with a warning).
+ *
+ * @param {object} manifest The textures configuration (`config.textures`).
+ * @param {string} theme The name of the theme.
+ * @returns {{bundles: object[]}} A manifest that can be passed to PIXI.Assets.init.
+ */
+function applyTextureTheme(manifest, theme) {
+  const bundles = clone(manifest.bundles || []);
+  const overrideBundles = manifest.themes?.[theme]?.bundles || [];
+
+  overrideBundles.forEach((overrideBundle) => {
+    const bundle = bundles.find((b) => b.name === overrideBundle.name);
+    if (!bundle) {
+      console.warn(`Texture theme "${theme}": bundle "${overrideBundle.name}" not found.`);
+      return;
+    }
+    (overrideBundle.assets || []).forEach((overrideAsset) => {
+      const index = bundle.assets.findIndex((a) => a.name === overrideAsset.name);
+      if (index === -1) {
+        console.warn(`Texture theme "${theme}": asset "${overrideAsset.name}" not found in bundle "${bundle.name}".`);
+        return;
+      }
+      bundle.assets[index] = clone(overrideAsset);
+    });
+  });
+
+  return { bundles };
+}
+
+module.exports = applyTextureTheme;
+
+
+/***/ }),
+
 /***/ "./src/js/lib/helpers-client/fetch-config.js":
 /*!***************************************************!*\
   !*** ./src/js/lib/helpers-client/fetch-config.js ***!
@@ -41468,6 +41518,7 @@ module.exports = fetchConfig;
 
 /* globals PIXI */
 const retryAsync = __webpack_require__(/*! ../helpers/retry-async */ "./src/js/lib/helpers/retry-async.js");
+const applyTextureTheme = __webpack_require__(/*! ./apply-texture-theme */ "./src/js/lib/helpers-client/apply-texture-theme.js");
 
 async function fetchTextures(basePath, manifest, bundle) {
   PIXI.Assets.resolver.setDefaultSearchParams({
@@ -41489,7 +41540,24 @@ async function fetchTextures(basePath, manifest, bundle) {
   });
 }
 
-module.exports = fetchTextures;
+/**
+ * Loads a texture bundle from the textures configuration, applying the overrides
+ * of the given theme (see applyTextureTheme).
+ *
+ * @param {string} basePath Base path of the texture files.
+ * @param {object} texturesConfig The textures configuration (`config.textures`).
+ * @param {string} bundle The name of the bundle to load.
+ * @param {string} theme The name of the theme.
+ * @returns {Promise<object>} The loaded textures, keyed by asset name.
+ */
+async function fetchThemedTextures(basePath, texturesConfig, bundle, theme) {
+  return fetchTextures(basePath, applyTextureTheme(texturesConfig, theme), bundle);
+}
+
+module.exports = {
+  fetchTextures,
+  fetchThemedTextures,
+};
 
 
 /***/ }),
@@ -42100,6 +42168,21 @@ class BitVector {
 }
 
 module.exports = BitVector;
+
+
+/***/ }),
+
+/***/ "./src/js/lib/helpers/clone.js":
+/*!*************************************!*\
+  !*** ./src/js/lib/helpers/clone.js ***!
+  \*************************************/
+/***/ ((module) => {
+
+function clone(object) {
+  return JSON.parse(JSON.stringify(object));
+}
+
+module.exports = clone;
 
 
 /***/ }),
@@ -49302,7 +49385,7 @@ const { initSentry } = __webpack_require__(/*! ./lib/helpers/sentry */ "./src/js
 const PlayerApp = __webpack_require__(/*! ./lib/app/player-app */ "./src/js/lib/app/player-app.js");
 const GameServerController = __webpack_require__(/*! ./lib/app/game-server-controller */ "./src/js/lib/app/game-server-controller.js");
 const fetchConfig = __webpack_require__(/*! ./lib/helpers-client/fetch-config */ "./src/js/lib/helpers-client/fetch-config.js");
-const fetchTextures = __webpack_require__(/*! ./lib/helpers-client/fetch-textures */ "./src/js/lib/helpers-client/fetch-textures.js");
+const { fetchThemedTextures } = __webpack_require__(/*! ./lib/helpers-client/fetch-textures */ "./src/js/lib/helpers-client/fetch-textures.js");
 const PlayerAppStates = __webpack_require__(/*! ./lib/app/player-app-states/states */ "./src/js/lib/app/player-app-states/states.js");
 const { configureLogger } = __webpack_require__(/*! ./lib/helpers/configure-logger */ "./src/js/lib/helpers/configure-logger.js");
 
@@ -49327,7 +49410,12 @@ const { configureLogger } = __webpack_require__(/*! ./lib/helpers/configure-logg
       initSentry(config.system.sentry.dsn);
       sentryInitialized = true;
     }
-    const textures = await fetchTextures('./static/textures', config.textures, 'town-view');
+    const textures = await fetchThemedTextures(
+      './static/textures',
+      config.textures,
+      'town-view',
+      config.game.theme ?? 'default'
+    );
     const playerApp = new PlayerApp(config, textures, playerId);
 
     $('[data-component="PlayerApp"]').replaceWith(playerApp.$element);
@@ -49362,4 +49450,4 @@ const { configureLogger } = __webpack_require__(/*! ./lib/helpers/configure-logg
 
 /******/ })()
 ;
-//# sourceMappingURL=player.a56e0dba309b8f7ab3fd.js.map
+//# sourceMappingURL=player.de4a2f3edefb74546092.js.map

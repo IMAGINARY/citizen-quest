@@ -3,7 +3,7 @@ const ConnectionStateView = require('./lib/net/connection-state-view');
 const showFatalError = require('./lib/helpers-web/show-fatal-error');
 require('../sass/default.scss');
 const fetchConfig = require('./lib/helpers-client/fetch-config');
-const fetchTextures = require('./lib/helpers-client/fetch-textures');
+const { fetchThemedTextures } = require('./lib/helpers-client/fetch-textures');
 const { getApiServerUrl, getSocketServerUrl } = require('./lib/net/server-url');
 const { initSentry } = require('./lib/helpers/sentry');
 const MapApp = require('./lib/app/map-app');
@@ -29,7 +29,12 @@ const { configureLogger } = require('./lib/helpers/configure-logger');
       initSentry(config.system.sentry.dsn);
       sentryInitialized = true;
     }
-    const textures = await fetchTextures('./static/textures', config.textures, 'town-view');
+    const textures = await fetchThemedTextures(
+      './static/textures',
+      config.textures,
+      'town-view',
+      config.game.theme ?? 'default'
+    );
 
     const mapApp = new MapApp(config, textures);
     let round = 0;

@@ -5,7 +5,7 @@ const CfgLoader = require('./lib/loader/cfg-loader');
 const showFatalError = require('./lib/helpers-web/show-fatal-error');
 const CharEditApp = require('./lib/app/char-edit-app');
 require('../sass/default.scss');
-const fetchTextures = require('./lib/helpers-client/fetch-textures');
+const { fetchTextures } = require('./lib/helpers-client/fetch-textures');
 
 (async () => {
   try {

@@ -4926,6 +4926,56 @@ module.exports = CharEditApp;
 
 /***/ }),
 
+/***/ "./src/js/lib/helpers-client/apply-texture-theme.js":
+/*!**********************************************************!*\
+  !*** ./src/js/lib/helpers-client/apply-texture-theme.js ***!
+  \**********************************************************/
+/***/ ((module, __unused_webpack_exports, __webpack_require__) => {
+
+/* eslint-disable no-console */
+const clone = __webpack_require__(/*! ../helpers/clone */ "./src/js/lib/helpers/clone.js");
+
+/**
+ * Builds a PIXI.Assets manifest from the textures configuration, with the assets
+ * overridden by the given theme (if any).
+ *
+ * Theme overrides are defined in `manifest.themes[theme].bundles`, with the same structure
+ * as `manifest.bundles`. Each override asset replaces the base asset with the same name in the
+ * bundle with the same name. Overrides for bundles or assets that don't exist in the base
+ * manifest are ignored (with a warning).
+ *
+ * @param {object} manifest The textures configuration (`config.textures`).
+ * @param {string} theme The name of the theme.
+ * @returns {{bundles: object[]}} A manifest that can be passed to PIXI.Assets.init.
+ */
+function applyTextureTheme(manifest, theme) {
+  const bundles = clone(manifest.bundles || []);
+  const overrideBundles = manifest.themes?.[theme]?.bundles || [];
+
+  overrideBundles.forEach((overrideBundle) => {
+    const bundle = bundles.find((b) => b.name === overrideBundle.name);
+    if (!bundle) {
+      console.warn(`Texture theme "${theme}": bundle "${overrideBundle.name}" not found.`);
+      return;
+    }
+    (overrideBundle.assets || []).forEach((overrideAsset) => {
+      const index = bundle.assets.findIndex((a) => a.name === overrideAsset.name);
+      if (index === -1) {
+        console.warn(`Texture theme "${theme}": asset "${overrideAsset.name}" not found in bundle "${bundle.name}".`);
+        return;
+      }
+      bundle.assets[index] = clone(overrideAsset);
+    });
+  });
+
+  return { bundles };
+}
+
+module.exports = applyTextureTheme;
+
+
+/***/ }),
+
 /***/ "./src/js/lib/helpers-client/fetch-textures.js":
 /*!*****************************************************!*\
   !*** ./src/js/lib/helpers-client/fetch-textures.js ***!
@@ -4934,6 +4984,7 @@ module.exports = CharEditApp;
 
 /* globals PIXI */
 const retryAsync = __webpack_require__(/*! ../helpers/retry-async */ "./src/js/lib/helpers/retry-async.js");
+const applyTextureTheme = __webpack_require__(/*! ./apply-texture-theme */ "./src/js/lib/helpers-client/apply-texture-theme.js");
 
 async function fetchTextures(basePath, manifest, bundle) {
   PIXI.Assets.resolver.setDefaultSearchParams({
@@ -4955,7 +5006,24 @@ async function fetchTextures(basePath, manifest, bundle) {
   });
 }
 
-module.exports = fetchTextures;
+/**
+ * Loads a texture bundle from the textures configuration, applying the overrides
+ * of the given theme (see applyTextureTheme).
+ *
+ * @param {string} basePath Base path of the texture files.
+ * @param {object} texturesConfig The textures configuration (`config.textures`).
+ * @param {string} bundle The name of the bundle to load.
+ * @param {string} theme The name of the theme.
+ * @returns {Promise<object>} The loaded textures, keyed by asset name.
+ */
+async function fetchThemedTextures(basePath, texturesConfig, bundle, theme) {
+  return fetchTextures(basePath, applyTextureTheme(texturesConfig, theme), bundle);
+}
+
+module.exports = {
+  fetchTextures,
+  fetchThemedTextures,
+};
 
 
 /***/ }),
@@ -4981,6 +5049,21 @@ function showFatalError(text, error) {
 }
 
 module.exports = showFatalError;
+
+
+/***/ }),
+
+/***/ "./src/js/lib/helpers/clone.js":
+/*!*************************************!*\
+  !*** ./src/js/lib/helpers/clone.js ***!
+  \*************************************/
+/***/ ((module) => {
+
+function clone(object) {
+  return JSON.parse(JSON.stringify(object));
+}
+
+module.exports = clone;
 
 
 /***/ }),
@@ -5694,7 +5777,7 @@ const CfgLoader = __webpack_require__(/*! ./lib/loader/cfg-loader */ "./src/js/l
 const showFatalError = __webpack_require__(/*! ./lib/helpers-web/show-fatal-error */ "./src/js/lib/helpers-web/show-fatal-error.js");
 const CharEditApp = __webpack_require__(/*! ./lib/app/char-edit-app */ "./src/js/lib/app/char-edit-app.js");
 __webpack_require__(/*! ../sass/default.scss */ "./src/sass/default.scss");
-const fetchTextures = __webpack_require__(/*! ./lib/helpers-client/fetch-textures */ "./src/js/lib/helpers-client/fetch-textures.js");
+const { fetchTextures } = __webpack_require__(/*! ./lib/helpers-client/fetch-textures */ "./src/js/lib/helpers-client/fetch-textures.js");
 
 (async () => {
   try {
@@ -5731,4 +5814,4 @@ const fetchTextures = __webpack_require__(/*! ./lib/helpers-client/fetch-texture
 
 /******/ })()
 ;
-//# sourceMappingURL=charEdit.4b33ed6b32f1822158da.js.map
+//# sourceMappingURL=charEdit.d72e4c610807c7384cc3.js.map

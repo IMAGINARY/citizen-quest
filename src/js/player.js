@@ -7,7 +7,7 @@ const { initSentry } = require('./lib/helpers/sentry');
 const PlayerApp = require('./lib/app/player-app');
 const GameServerController = require('./lib/app/game-server-controller');
 const fetchConfig = require('./lib/helpers-client/fetch-config');
-const fetchTextures = require('./lib/helpers-client/fetch-textures');
+const { fetchThemedTextures } = require('./lib/helpers-client/fetch-textures');
 const PlayerAppStates = require('./lib/app/player-app-states/states');
 const { configureLogger } = require('./lib/helpers/configure-logger');
 
@@ -32,7 +32,12 @@ const { configureLogger } = require('./lib/helpers/configure-logger');
       initSentry(config.system.sentry.dsn);
       sentryInitialized = true;
     }
-    const textures = await fetchTextures('./static/textures', config.textures, 'town-view');
+    const textures = await fetchThemedTextures(
+      './static/textures',
+      config.textures,
+      'town-view',
+      config.game.theme ?? 'default'
+    );
     const playerApp = new PlayerApp(config, textures, playerId);
 
     $('[data-component="PlayerApp"]').replaceWith(playerApp.$element);

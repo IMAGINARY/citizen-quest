@@ -24,3 +24,12 @@ textures:
           srcs: 'target-arrow.png'
         - name: 'guide-arrow'
           srcs: 'guide-arrow.png'
+  # Per-theme overrides (selected by game.theme). Each asset listed replaces the asset with
+  # the same name in the base bundle of the same name. Unknown bundles or assets are ignored.
+#  themes:
+#    themeName:
+#      bundles:
+#        - name: 'town-view'
+#          assets:
+#            - name: 'player-1'
+#              srcs: 'player-1-themeName.json'
